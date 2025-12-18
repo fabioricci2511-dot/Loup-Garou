@@ -9,6 +9,7 @@
       margin: 0;
       height: 100vh;
       display: flex;
+      flex-direction: column;
       justify-content: center;
       align-items: center;
       font-family: Arial, sans-serif;
@@ -20,6 +21,13 @@
 
     .dead {
       background: darkred;
+    }
+
+    #enableSoundBtn {
+      font-size: 20px;
+      padding: 10px 20px;
+      margin-bottom: 30px;
+      cursor: pointer;
     }
   </style>
 
@@ -42,44 +50,52 @@
     firebase.initializeApp(firebaseConfig);
     const database = firebase.database();
   </script>
-
 </head>
 
 <body id="body">
-  🟢 VOUS ÊTES EN VIE
 
-  <!-- Audio du chasseur -->
-  <audio id="gunSound" src="sounds/chasseur_coup_feu.mp3"></audio>
+  <!-- Bouton pour débloquer le son sur mobile -->
+  <button id="enableSoundBtn">Activer les sons 🔊</button>
+
+  <!-- État du joueur -->
+  <div id="statusText">🟢 VOUS ÊTES EN VIE</div>
+
+  <!-- Fichier audio pour le coup de feu -->
+  <audio id="chasseur_coup_feu" src="sounds/chasseur_coup_feu.mp3"></audio>
 
   <script>
     const params = new URLSearchParams(window.location.search);
     const name = params.get("name");
-    const body = document.getElementById("body");
-    const gunSound = document.getElementById("gunSound");
-    let lastStatus = "alive"; // mémorise l'état précédent
+    const bodyElem = document.getElementById("body");
+    const statusText = document.getElementById("statusText");
+
+    // Débloquer le son sur mobile
+    let soundEnabled = false;
+    document.getElementById("enableSoundBtn").onclick = () => {
+      soundEnabled = true;
+      document.getElementById("enableSoundBtn").style.display = "none";
+    };
 
     if(!name){
-      body.textContent = "Nom du joueur manquant !";
+      statusText.textContent = "Nom du joueur manquant !";
     } else {
       // Écoute en temps réel dans Firebase
       firebase.database().ref("players/" + name).on("value", snapshot => {
         const status = snapshot.val();
-
         if(status === "dead"){
-          body.classList.add("dead");
-          body.textContent = "🔴 VOUS ÊTES MORT";
+          bodyElem.classList.add("dead");
+          statusText.textContent = "🔴 VOUS ÊTES MORT";
 
-          // 🔊 Jouer le son uniquement si on vient de passer à dead
-          if(lastStatus !== "dead"){
-            gunSound.play().catch(e => console.log("Interaction requise pour le son"));
+          // Jouer le son si le joueur a débloqué l'audio
+          if(soundEnabled){
+            const audio = document.getElementById("chasseur_coup_feu");
+            audio.play().catch(() => console.log("Interagir avec la page pour activer le son"));
           }
 
         } else {
-          body.classList.remove("dead");
-          body.textContent = "🟢 VOUS ÊTES EN VIE";
+          bodyElem.classList.remove("dead");
+          statusText.textContent = "🟢 VOUS ÊTES EN VIE";
         }
-
-        lastStatus = status;
       });
     }
   </script>
