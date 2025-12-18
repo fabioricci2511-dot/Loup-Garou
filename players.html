@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <title>Joueur - Loup-Garou</title>
+
+  <style>
+    body {
+      margin: 0;
+      height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      font-family: Arial, sans-serif;
+      font-size: 40px;
+      color: white;
+      background: green;
+      text-align: center;
+    }
+
+    .dead {
+      background: darkred;
+    }
+  </style>
+
+  <!-- Firebase v8 -->
+  <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
+
+  <script>
+    // 🔴 Mets ici tes vraies clés Firebase
+    const firebaseConfig = {
+      apiKey: "AIzaSyBXKtLWqBZuLnso5GXnpYVVC2WDf6ciYUI",
+      authDomain: "loup-garou-13598.firebaseapp.com",
+      databaseURL: "https://loup-garou-13598-default-rtdb.europe-west1.firebasedatabase.app",
+      projectId: "loup-garou-13598",
+      storageBucket: "loup-garou-13598.firebasestorage.app",
+      messagingSenderId: "314767175134",
+      appId: "1:314767175134:web:06cc2233af942afee7414f"
+    };
+
+    firebase.initializeApp(firebaseConfig);
+    const database = firebase.database();
+  </script>
+
+</head>
+
+<body id="body">
+  🟢 VOUS ÊTES EN VIE
+
+  <!-- Audio du chasseur -->
+  <audio id="gunSound" src="sounds/chasseur_coup_feu.mp3"></audio>
+
+  <script>
+    const params = new URLSearchParams(window.location.search);
+    const name = params.get("name");
+    const body = document.getElementById("body");
+    const gunSound = document.getElementById("gunSound");
+    let lastStatus = "alive"; // mémorise l'état précédent
+
+    if(!name){
+      body.textContent = "Nom du joueur manquant !";
+    } else {
+      // Écoute en temps réel dans Firebase
+      firebase.database().ref("players/" + name).on("value", snapshot => {
+        const status = snapshot.val();
+
+        if(status === "dead"){
+          body.classList.add("dead");
+          body.textContent = "🔴 VOUS ÊTES MORT";
+
+          // 🔊 Jouer le son uniquement si on vient de passer à dead
+          if(lastStatus !== "dead"){
+            gunSound.play().catch(e => console.log("Interaction requise pour le son"));
+          }
+
+        } else {
+          body.classList.remove("dead");
+          body.textContent = "🟢 VOUS ÊTES EN VIE";
+        }
+
+        lastStatus = status;
+      });
+    }
+  </script>
+</body>
+</html>
